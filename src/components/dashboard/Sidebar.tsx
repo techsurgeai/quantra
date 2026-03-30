@@ -11,6 +11,7 @@ import {
   CircleCheckBig,
   ClipboardList,
   LayoutGrid,
+  LineChart,
   Power,
   Settings,
   Sparkles,
@@ -19,6 +20,7 @@ import {
 
 const primaryItems = [
   { label: "Overview", href: "/dashboard", icon: CircleCheckBig },
+  { label: "Markets", href: "/dashboard/markets", icon: LineChart },
   { label: "Reports", href: "/dashboard/reports", icon: ClipboardList },
   { label: "Trading", href: "/dashboard/trading", icon: LayoutGrid },
   { label: "AI Insights", href: "/dashboard/ai-insights", icon: BarChart2 },

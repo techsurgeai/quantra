@@ -3,7 +3,25 @@
 import { Search, ChevronDown, TrendingUp } from "lucide-react";
 import Image from "next/image";
 
-export default function Header() {
+type HeaderProps = {
+  marketLabel: string;
+  indices: Array<{
+    symbol: string;
+    percentChange: number;
+    isLive: boolean;
+  }>;
+};
+
+function formatPercent(value: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "percent",
+    signDisplay: "always",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value / 100);
+}
+
+export default function Header({ marketLabel, indices }: HeaderProps) {
   return (
     <header className="flex h-16 items-center justify-between border-b border-gray-100 bg-white px-6">
       {/* Search */}
@@ -21,22 +39,28 @@ export default function Header() {
         {/* Market Status */}
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
-          <span className="text-sm font-medium text-gray-700">Market Open</span>
+          <span className="text-sm font-medium text-gray-700">{marketLabel}</span>
         </div>
 
-        {/* S&P 500 */}
-        <div className="flex items-center gap-1.5">
-          <span className="text-sm text-gray-600">S&P 500:</span>
-          <span className="text-sm font-semibold text-green-500">+0.82%</span>
-          <TrendingUp size={14} className="text-green-500" />
-        </div>
+        {indices.map((index) => {
+          const positive = index.percentChange >= 0;
 
-        {/* NASDAQ */}
-        <div className="flex items-center gap-1.5">
-          <span className="text-sm text-gray-600">NASDAQ:</span>
-          <span className="text-sm font-semibold text-green-500">+1.24%</span>
-          <TrendingUp size={14} className="text-green-500" />
-        </div>
+          return (
+            <div key={index.symbol} className="flex items-center gap-1.5">
+              <span className="text-sm text-gray-600">
+                {index.symbol}
+                {!index.isLive ? " (demo)" : ""}:
+              </span>
+              <span className={`text-sm font-semibold ${positive ? "text-green-500" : "text-red-500"}`}>
+                {formatPercent(index.percentChange)}
+              </span>
+              <TrendingUp
+                size={14}
+                className={positive ? "text-green-500" : "rotate-180 text-red-500"}
+              />
+            </div>
+          );
+        })}
       </div>
 
       {/* User Profile */}

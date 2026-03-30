@@ -3,6 +3,12 @@ import { ArrowRight, BarChart3, ShieldCheck, TrendingUp } from "lucide-react";
 import { notFound } from "next/navigation";
 import TradingFlowShell from "@/components/trading/TradingFlowShell";
 import { findInstrument } from "@/lib/trading";
+import { submitPaperTradeAction } from "@/app/dashboard/trading/actions";
+
+function parseQuantity(quantity: string) {
+  const parsed = Number(quantity.split(" ")[0]);
+  return Number.isFinite(parsed) ? parsed : 10;
+}
 
 export default async function TradeDetailPage({
   params,
@@ -10,7 +16,7 @@ export default async function TradeDetailPage({
   params: Promise<{ symbol: string }>;
 }) {
   const { symbol } = await params;
-  const instrument = findInstrument(symbol);
+  const instrument = await findInstrument(symbol);
 
   if (!instrument) {
     notFound();
@@ -52,13 +58,18 @@ export default async function TradeDetailPage({
           </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/dashboard/trading/place"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-4 text-sm font-semibold text-white transition hover:bg-primary-hover"
-            >
-              Place Trade
-              <ArrowRight size={16} />
-            </Link>
+            <form action={submitPaperTradeAction}>
+              <input type="hidden" name="symbol" value={instrument.symbol} />
+              <input type="hidden" name="side" value={instrument.side} />
+              <input type="hidden" name="quantity" value={parseQuantity(instrument.quantity)} />
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-4 text-sm font-semibold text-white transition hover:bg-primary-hover"
+              >
+                Send To Paper Book
+                <ArrowRight size={16} />
+              </button>
+            </form>
             <Link
               href="/dashboard/trading/review"
               className="inline-flex items-center justify-center rounded-2xl border border-[#D9E3EF] bg-white px-5 py-4 text-sm font-medium text-[var(--color-ink-700)] transition hover:bg-[#F8FAFD]"

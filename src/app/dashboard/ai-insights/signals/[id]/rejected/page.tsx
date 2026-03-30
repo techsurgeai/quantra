@@ -10,7 +10,7 @@ export default async function SignalRejectedPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const signal = getSignal(id);
+  const signal = await getSignal(id);
 
   if (!signal) {
     notFound();

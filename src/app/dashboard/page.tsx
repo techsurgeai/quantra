@@ -9,35 +9,20 @@ import {
   ShieldAlert,
   TrendingUp,
 } from "lucide-react";
+import {
+  formatCurrency,
+  formatSignedPercent,
+  getQuoteMap,
+} from "@/lib/market-data";
+import { getSignals } from "@/lib/signals";
 
 const monthlyReturns = [28, 34, 30, 38, 41, 36, 48, 44, 52, 57, 54, 62];
 
 const openPositions = [
-  { symbol: "AAPL", side: "Long", size: "50 sh", entry: "$178.42", current: "$182.36", pnl: "$186.50", change: "+2.09%", up: true },
-  { symbol: "TSLA", side: "Short", size: "38 sh", entry: "$181.12", current: "$176.25", pnl: "$322.10", change: "+2.68%", up: true },
-  { symbol: "XAUUSD", side: "Long", size: "12 oz", entry: "$2,341.50", current: "$2,356.30", pnl: "$148.00", change: "+1.20%", up: true },
-  { symbol: "MSFT", side: "Long", size: "23 sh", entry: "$428.16", current: "$421.04", pnl: "$103.75", change: "-1.01%", up: false },
-];
-
-const aiSignals = [
-  {
-    symbol: "GOOGL",
-    stance: "Buy Bias",
-    confidence: 87,
-    summary: "Momentum breakout supported by sector breadth and buy-side volume expansion.",
-  },
-  {
-    symbol: "XAUUSD",
-    stance: "Event Watch",
-    confidence: 79,
-    summary: "News-driven strength remains intact, but entry quality improves on a controlled pullback.",
-  },
-  {
-    symbol: "NVDA",
-    stance: "Reduce Risk",
-    confidence: 68,
-    summary: "Bull trend remains valid, but short-term positioning is extended after the latest leg higher.",
-  },
+  { symbol: "AAPL", side: "Long", size: "50 sh", entry: 178.42 },
+  { symbol: "TSLA", side: "Short", size: "38 sh", entry: 181.12 },
+  { symbol: "XAUUSD", side: "Long", size: "12 oz", entry: 2341.5 },
+  { symbol: "MSFT", side: "Long", size: "23 sh", entry: 428.16 },
 ];
 
 function StatCard({
@@ -90,7 +75,7 @@ function PerformanceChart() {
   return (
     <div className="mt-6">
       <div className="relative">
-        <div className="pointer-events-none absolute inset-x-0 top-0 bottom-10">
+        <div className="pointer-events-none absolute inset-x-0 bottom-10 top-0">
           {[0, 1, 2, 3].map((line) => (
             <div
               key={line}
@@ -102,20 +87,20 @@ function PerformanceChart() {
 
         <div className="flex h-[280px] items-end gap-3">
           {monthlyReturns.map((value, index) => {
-            const grossHeight = (value * 1.25 / maxValue) * chartHeight;
+            const grossHeight = ((value * 1.25) / maxValue) * chartHeight;
             const netHeight = (value / maxValue) * chartHeight;
 
             return (
-          <div key={index} className="flex flex-1 items-end gap-1.5">
-            <div
-              className="w-full rounded-t-[18px] bg-[#D5DEEB]"
-              style={{ height: `${grossHeight}px` }}
-            />
-            <div
-              className="w-full rounded-t-[18px] bg-[linear-gradient(180deg,#5A78F7_0%,#3D56F0_100%)] shadow-[0_10px_24px_rgba(61,86,240,0.18)]"
-              style={{ height: `${netHeight}px` }}
-            />
-          </div>
+              <div key={index} className="flex flex-1 items-end gap-1.5">
+                <div
+                  className="w-full rounded-t-[18px] bg-[#D5DEEB]"
+                  style={{ height: `${grossHeight}px` }}
+                />
+                <div
+                  className="w-full rounded-t-[18px] bg-[linear-gradient(180deg,#5A78F7_0%,#3D56F0_100%)] shadow-[0_10px_24px_rgba(61,86,240,0.18)]"
+                  style={{ height: `${netHeight}px` }}
+                />
+              </div>
             );
           })}
         </div>
@@ -129,7 +114,45 @@ function PerformanceChart() {
   );
 }
 
-export default function OverviewPage() {
+function parseQuantity(size: string) {
+  const parsed = Number(size.split(" ")[0]);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export default async function OverviewPage() {
+  const aiSignals = await getSignals();
+  const quoteMap = await getQuoteMap([
+    ...openPositions.map((position) => position.symbol),
+    ...aiSignals.map((signal) => signal.symbol),
+  ]);
+
+  const enhancedPositions = openPositions.map((position) => {
+    const quote = quoteMap[position.symbol];
+    const currentPrice = quote?.price ?? position.entry;
+    const quantity = parseQuantity(position.size);
+    const pnl =
+      position.side === "Long"
+        ? (currentPrice - position.entry) * quantity
+        : (position.entry - currentPrice) * quantity;
+
+    return {
+      ...position,
+      current: formatCurrency(currentPrice),
+      pnl: formatCurrency(pnl),
+      change: quote?.percentChange ?? null,
+      up: pnl >= 0,
+      isLive: Boolean(quote),
+    };
+  });
+
+  const liveAiSignals = aiSignals.map((signal) => ({
+    ...signal,
+    quote: quoteMap[signal.symbol] ?? null,
+  }));
+
+  const anyLiveQuotes = Object.values(quoteMap).some(Boolean);
+  const marketIsOpen = Object.values(quoteMap).some((quote) => quote?.isMarketOpen);
+
   return (
     <div className="space-y-7">
       <section className="flex flex-wrap items-start justify-between gap-4">
@@ -141,11 +164,11 @@ export default function OverviewPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="rounded-full bg-[#E9FBF1] px-4 py-2 text-sm font-semibold text-[#14B86D]">
-            Market Open
+          <div className={`rounded-full px-4 py-2 text-sm font-semibold ${marketIsOpen ? "bg-[#E9FBF1] text-[#14B86D]" : "bg-[#FFF4E5] text-[#B45309]"}`}>
+            {marketIsOpen ? "Market Open" : "Market Closed"}
           </div>
           <div className="rounded-full bg-white px-4 py-2 text-sm font-medium text-[var(--color-ink-600)] shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
-            Friday, Session Live
+            {anyLiveQuotes ? "Live via Twelve Data" : "Demo data fallback"}
           </div>
         </div>
       </section>
@@ -203,9 +226,9 @@ export default function OverviewPage() {
               <div className="absolute inset-0 rounded-full border-[18px] border-[#E8EDF4]" />
               <div className="absolute inset-[16px] rounded-full border-[16px] border-[#E8EDF4]" />
               <div className="absolute inset-[34px] rounded-full border-[14px] border-[#E8EDF4]" />
-              <div className="absolute inset-0 rounded-full border-[18px] border-transparent border-t-[#405AF2] border-l-[#405AF2] rotate-[35deg]" />
-              <div className="absolute inset-[16px] rounded-full border-[16px] border-transparent border-t-[#566FF6] border-l-[#566FF6] rotate-[22deg]" />
-              <div className="absolute inset-[34px] rounded-full border-[14px] border-transparent border-t-[#F05252] border-l-[#F05252] rotate-[14deg]" />
+              <div className="absolute inset-0 rotate-[35deg] rounded-full border-[18px] border-l-[#405AF2] border-t-[#405AF2] border-transparent" />
+              <div className="absolute inset-[16px] rotate-[22deg] rounded-full border-[16px] border-l-[#566FF6] border-t-[#566FF6] border-transparent" />
+              <div className="absolute inset-[34px] rotate-[14deg] rounded-full border-[14px] border-l-[#F05252] border-t-[#F05252] border-transparent" />
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <div className="text-[2rem] font-semibold text-[var(--color-ink-800)]">$9.8K</div>
                 <div className="text-sm text-[var(--color-ink-500)]">Net realized P&amp;L</div>
@@ -261,7 +284,7 @@ export default function OverviewPage() {
               </p>
             </div>
             <div className="rounded-full bg-[#F4F7FB] px-3 py-1 text-xs font-medium text-[var(--color-ink-500)]">
-              4 Active
+              {enhancedPositions.length} Active
             </div>
           </div>
 
@@ -278,9 +301,16 @@ export default function OverviewPage() {
                 </tr>
               </thead>
               <tbody>
-                {openPositions.map((position) => (
+                {enhancedPositions.map((position) => (
                   <tr key={position.symbol} className="border-b border-[#F2F5FA] text-sm last:border-b-0">
-                    <td className="px-4 py-4 font-semibold text-[var(--color-ink-800)]">{position.symbol}</td>
+                    <td className="px-4 py-4 font-semibold text-[var(--color-ink-800)]">
+                      {position.symbol}
+                      {!position.isLive ? (
+                        <span className="ml-2 rounded-full bg-[#F4F7FB] px-2 py-1 text-[10px] font-medium text-[var(--color-ink-500)]">
+                          demo
+                        </span>
+                      ) : null}
+                    </td>
                     <td className="px-4 py-4">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-semibold ${
@@ -293,14 +323,14 @@ export default function OverviewPage() {
                       </span>
                     </td>
                     <td className="px-4 py-4 text-[var(--color-ink-600)]">{position.size}</td>
-                    <td className="px-4 py-4 text-[var(--color-ink-600)]">{position.entry}</td>
+                    <td className="px-4 py-4 text-[var(--color-ink-600)]">{formatCurrency(position.entry)}</td>
                     <td className="px-4 py-4 text-[var(--color-ink-600)]">{position.current}</td>
                     <td className="px-4 py-4">
                       <div className={`flex items-center justify-end gap-2 font-semibold ${position.up ? "text-[#14B86D]" : "text-[#F05252]"}`}>
                         {position.up ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
                         <div className="text-right">
                           <div>{position.pnl}</div>
-                          <div className="text-xs">{position.change}</div>
+                          <div className="text-xs">{formatSignedPercent(position.change)}</div>
                         </div>
                       </div>
                     </td>
@@ -321,18 +351,25 @@ export default function OverviewPage() {
                 </p>
               </div>
               <div className="rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-primary">
-                Model v2.4
+                {anyLiveQuotes ? "Live market context" : "Model v2.4"}
               </div>
             </div>
 
             <div className="space-y-4">
-              {aiSignals.map((signal) => (
+              {liveAiSignals.map((signal) => (
                 <div key={signal.symbol} className="rounded-[22px] border border-[#E8EDF4] bg-[#F8FAFD] p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <div>
-                      <div className="text-lg font-semibold text-[var(--color-ink-800)]">{signal.symbol}</div>
+                      <div className="flex items-center gap-2">
+                        <div className="text-lg font-semibold text-[var(--color-ink-800)]">{signal.symbol}</div>
+                        {signal.quote ? (
+                          <span className="rounded-full bg-[#EAFBF2] px-2 py-1 text-[10px] font-semibold text-[#16935C]">
+                            live
+                          </span>
+                        ) : null}
+                      </div>
                       <div className="mt-1 text-xs uppercase tracking-[0.14em] text-[var(--color-ink-500)]">
-                        {signal.stance}
+                        {signal.direction === "Long" ? "Long Bias" : "Short Bias"}
                       </div>
                     </div>
                     <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-primary">
@@ -340,17 +377,32 @@ export default function OverviewPage() {
                     </div>
                   </div>
                   <p className="text-sm leading-6 text-[var(--color-ink-600)]">{signal.summary}</p>
-                  <div className="mt-4">
-                    <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[var(--color-ink-500)]">
-                      <span>Confidence</span>
-                      <span className="text-[var(--color-ink-800)]">{signal.confidence}%</span>
+                  <div className="mt-4 flex items-center justify-between text-xs font-semibold text-[var(--color-ink-500)]">
+                    <span>Confidence</span>
+                    <span className="text-[var(--color-ink-800)]">{signal.confidence}%</span>
+                  </div>
+                  <div className="mt-2 h-2 rounded-full bg-[#DDE5F0]">
+                    <div
+                      className="h-2 rounded-full bg-[linear-gradient(90deg,#15B979_0%,#3D56F0_100%)]"
+                      style={{ width: `${signal.confidence}%` }}
+                    />
+                  </div>
+                  <div className="mt-4 flex items-center justify-between text-sm">
+                    <span className="text-[var(--color-ink-500)]">Last price</span>
+                    <div className="text-right">
+                      <div className="font-semibold text-[var(--color-ink-800)]">
+                        {signal.quote ? formatCurrency(signal.quote.price) : "--"}
+                      </div>
+                      <div className={`${(signal.quote?.percentChange ?? 0) >= 0 ? "text-[#14B86D]" : "text-[#F05252]"}`}>
+                        {signal.quote ? formatSignedPercent(signal.quote.percentChange) : "demo"}
+                      </div>
                     </div>
-                    <div className="h-2 rounded-full bg-[#DDE5F0]">
-                      <div
-                        className="h-2 rounded-full bg-[linear-gradient(90deg,#15B979_0%,#3D56F0_100%)]"
-                        style={{ width: `${signal.confidence}%` }}
-                      />
-                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between text-xs font-semibold">
+                    <span className="text-[var(--color-ink-500)]">Signal source</span>
+                    <span className={signal.source === "openai" ? "text-primary" : "text-[var(--color-ink-500)]"}>
+                      {signal.source === "openai" ? "OpenAI market read" : "Quant market model"}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -378,8 +430,10 @@ export default function OverviewPage() {
                 <span className="font-semibold text-[var(--color-ink-800)]">5 queued</span>
               </div>
               <div className="flex items-center justify-between rounded-2xl bg-white/80 px-4 py-4">
-                <span>Risk threshold</span>
-                <span className="font-semibold text-[#14B86D]">Within limits</span>
+                <span>Data source</span>
+                <span className="font-semibold text-[var(--color-ink-800)]">
+                  {anyLiveQuotes ? "Twelve Data live" : "Fallback demo mode"}
+                </span>
               </div>
             </div>
           </div>

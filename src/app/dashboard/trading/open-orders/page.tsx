@@ -1,7 +1,9 @@
 import TradingFlowShell from "@/components/trading/TradingFlowShell";
-import { openOrders } from "@/lib/trading";
+import { getPaperTradingSummary } from "@/server/paper-trading/store";
 
-export default function OpenOrdersPage() {
+export default async function OpenOrdersPage() {
+  const { openOrders } = await getPaperTradingSummary();
+
   return (
     <TradingFlowShell
       eyebrow="Open Orders"
@@ -40,6 +42,13 @@ export default function OpenOrdersPage() {
                   <td className="px-4 py-4 text-[var(--color-ink-600)]">{order.submittedAt}</td>
                 </tr>
               ))}
+              {openOrders.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-8 text-center text-sm text-[var(--color-ink-500)]">
+                    No working paper orders yet.
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>

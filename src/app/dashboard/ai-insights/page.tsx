@@ -7,9 +7,11 @@ import {
   Target,
   XCircle,
 } from "lucide-react";
-import { signals } from "@/lib/signals";
+import { getSignals } from "@/lib/signals";
 
-export default function AIInsightsPage() {
+export default async function AIInsightsPage() {
+  const signals = await getSignals();
+
   return (
     <div className="space-y-7">
       <section className="grid gap-6 xl:grid-cols-[1.08fr_0.92fr]">
@@ -22,8 +24,8 @@ export default function AIInsightsPage() {
             <span className="block text-white/78">from insight to execution.</span>
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-white/76">
-            Instead of leaving recommendations trapped on a dashboard card, the product now has dedicated screens for
-            signal detail, explanation, approval or rejection, risk impact, and execution confirmation.
+            Market-driven recommendations now flow from live or fallback quotes into dedicated screens for detail,
+            explanation, approval or rejection, risk impact, and execution confirmation.
           </p>
 
           <div className="mt-7 grid gap-4 md:grid-cols-3">
@@ -48,7 +50,9 @@ export default function AIInsightsPage() {
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--color-ink-500)]">How It Fits</p>
               <h2 className="mt-2 text-2xl font-semibold text-[var(--color-ink-800)]">Where this flow belongs</h2>
             </div>
-            <div className="rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-primary">Dashboard</div>
+            <div className="rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-primary">
+              {signals.some((signal) => signal.source === "openai") ? "OpenAI Active" : "Market Model"}
+            </div>
           </div>
 
           <div className="mt-5 space-y-3 text-sm leading-7 text-[var(--color-ink-600)]">
@@ -91,6 +95,9 @@ export default function AIInsightsPage() {
                     </div>
                     <div className="rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-primary">
                       {signal.confidence}% confidence
+                    </div>
+                    <div className="rounded-full bg-[#F4F7FB] px-3 py-1 text-xs font-semibold text-[var(--color-ink-500)]">
+                      {signal.source === "openai" ? "OpenAI" : "Market model"}
                     </div>
                   </div>
                   <p className="mt-1 text-sm text-[var(--color-ink-500)]">{signal.name}</p>

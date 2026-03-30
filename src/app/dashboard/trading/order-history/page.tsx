@@ -1,7 +1,9 @@
 import TradingFlowShell from "@/components/trading/TradingFlowShell";
-import { orderHistory } from "@/lib/trading";
+import { getPaperTradingSummary } from "@/server/paper-trading/store";
 
-export default function OrderHistoryPage() {
+export default async function OrderHistoryPage() {
+  const { orderHistory } = await getPaperTradingSummary();
+
   return (
     <TradingFlowShell
       eyebrow="Order History"
@@ -42,6 +44,13 @@ export default function OrderHistoryPage() {
                   <td className="px-4 py-4 text-[var(--color-ink-600)]">{order.timestamp}</td>
                 </tr>
               ))}
+              {orderHistory.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-sm text-[var(--color-ink-500)]">
+                    No paper-trade history yet.
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>

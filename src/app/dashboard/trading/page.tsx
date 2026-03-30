@@ -9,9 +9,11 @@ import {
   XCircle,
 } from "lucide-react";
 import TradingFlowShell from "@/components/trading/TradingFlowShell";
-import { instruments, openOrders, orderHistory } from "@/lib/trading";
+import { getTradingPageData } from "@/lib/trading";
 
-export default function TradingPage() {
+export default async function TradingPage() {
+  const { instruments, openOrders, orderHistory, metrics } = await getTradingPageData();
+
   return (
     <TradingFlowShell
       eyebrow="Trading Workflow"
@@ -184,8 +186,21 @@ export default function TradingPage() {
                   <span className="font-semibold">Order History</span>
                 </div>
                 <div className="mt-3 text-3xl font-semibold text-[var(--color-ink-800)]">{orderHistory.length}</div>
-                <p className="mt-2 text-sm text-[var(--color-ink-500)]">Filled, rejected, or cancelled orders for audit and review.</p>
+                <p className="mt-2 text-sm text-[var(--color-ink-500)]">Filled, rejected, or cancelled paper orders for audit and review.</p>
               </Link>
+            </div>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-[22px] border border-[#E8EDF4] bg-[#FBFCFE] p-5">
+                <div className="text-sm font-semibold text-[var(--color-ink-700)]">Filled paper trades</div>
+                <div className="mt-3 text-3xl font-semibold text-[var(--color-ink-800)]">{metrics.totalTrades}</div>
+                <p className="mt-2 text-sm text-[var(--color-ink-500)]">Persisted to the local MVP paper book.</p>
+              </div>
+              <div className="rounded-[22px] border border-[#E8EDF4] bg-[#FBFCFE] p-5">
+                <div className="text-sm font-semibold text-[var(--color-ink-700)]">Win rate</div>
+                <div className="mt-3 text-3xl font-semibold text-[var(--color-ink-800)]">{metrics.winRate}%</div>
+                <p className="mt-2 text-sm text-[var(--color-ink-500)]">Calculated from current marks versus filled paper entries.</p>
+              </div>
             </div>
           </div>
         </div>

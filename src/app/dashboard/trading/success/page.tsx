@@ -1,8 +1,26 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Clock3 } from "lucide-react";
 import TradingFlowShell from "@/components/trading/TradingFlowShell";
+import { getPaperOrderById } from "@/server/paper-trading/store";
+import { formatCurrency } from "@/lib/market-data";
 
-export default function OrderSuccessPage() {
+function formatTimestamp(timestamp: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    month: "short",
+    day: "2-digit",
+  }).format(new Date(timestamp));
+}
+
+export default async function OrderSuccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ orderId?: string }>;
+}) {
+  const { orderId } = await searchParams;
+  const order = orderId ? await getPaperOrderById(orderId) : null;
+
   return (
     <TradingFlowShell
       eyebrow="Order Success"
@@ -18,14 +36,22 @@ export default function OrderSuccessPage() {
           </div>
           <h2 className="mt-5 text-3xl font-semibold text-[var(--color-ink-800)]">Order submitted successfully.</h2>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--color-ink-600)]">
-            NVDA buy limit order for 25 shares at $534.00 has been accepted and is now waiting in the order queue.
+            {order
+              ? `${order.symbol} ${order.side.toLowerCase()} paper order for ${order.quantity} shares has been recorded in the MVP journal with status ${order.status.toLowerCase()}.`
+              : "The paper order has been accepted and recorded in the MVP trading journal."}
           </p>
 
           <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <div className="rounded-[22px] bg-white p-4 shadow-[0_8px_20px_rgba(15,23,42,0.04)]"><div className="text-xs uppercase tracking-[0.14em] text-[var(--color-ink-500)]">Order ID</div><div className="mt-2 text-lg font-semibold text-[var(--color-ink-800)]">ORD-1032</div></div>
-            <div className="rounded-[22px] bg-white p-4 shadow-[0_8px_20px_rgba(15,23,42,0.04)]"><div className="text-xs uppercase tracking-[0.14em] text-[var(--color-ink-500)]">Status</div><div className="mt-2 text-lg font-semibold text-[#16935C]">Working</div></div>
-            <div className="rounded-[22px] bg-white p-4 shadow-[0_8px_20px_rgba(15,23,42,0.04)]"><div className="text-xs uppercase tracking-[0.14em] text-[var(--color-ink-500)]">Submitted</div><div className="mt-2 text-lg font-semibold text-[var(--color-ink-800)]">09:52 AM</div></div>
+            <div className="rounded-[22px] bg-white p-4 shadow-[0_8px_20px_rgba(15,23,42,0.04)]"><div className="text-xs uppercase tracking-[0.14em] text-[var(--color-ink-500)]">Order ID</div><div className="mt-2 text-lg font-semibold text-[var(--color-ink-800)]">{order?.id ?? "Pending"}</div></div>
+            <div className="rounded-[22px] bg-white p-4 shadow-[0_8px_20px_rgba(15,23,42,0.04)]"><div className="text-xs uppercase tracking-[0.14em] text-[var(--color-ink-500)]">Status</div><div className="mt-2 text-lg font-semibold text-[#16935C]">{order?.status ?? "Recorded"}</div></div>
+            <div className="rounded-[22px] bg-white p-4 shadow-[0_8px_20px_rgba(15,23,42,0.04)]"><div className="text-xs uppercase tracking-[0.14em] text-[var(--color-ink-500)]">Submitted</div><div className="mt-2 text-lg font-semibold text-[var(--color-ink-800)]">{order ? formatTimestamp(order.submittedAt) : "Just now"}</div></div>
           </div>
+
+          {order ? (
+            <div className="mt-4 rounded-[22px] bg-white p-4 text-sm text-[var(--color-ink-600)] shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
+              Fill price: <span className="font-semibold text-[var(--color-ink-800)]">{formatCurrency(order.averagePrice)}</span>
+            </div>
+          ) : null}
         </div>
 
         <div className="space-y-6">
